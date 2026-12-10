@@ -1,0 +1,20 @@
+tools/.bridge_token
+.build/
+.cache/
+Backup/
+*.toe
+*.tox
+Background/*.png
+takes/
+*.mov
+.DS_Store
+# Binaries and generated files: kept in Backup/ or rebuilt by scripts, not in git.
+*.png
+*.jpg
+*.pdf
+*.pptx
+*.wav
+*.mp4
+*.zip
+.submission/**/lo/
+.submission/**/render/
