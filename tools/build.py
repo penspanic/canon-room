@@ -111,7 +111,7 @@ latency = R.par.Latency.eval() if hasattr(R.par, 'Latency') else 0.25
 chords = R.par.Chords.eval() if hasattr(R.par, 'Chords') else 'Dm7 G7 Cmaj7 Am7'
 harmony = R.par.Harmony.eval() if hasattr(R.par, 'Harmony') else 'avoid'
 pad_on = R.par.Pad.eval() if hasattr(R.par, 'Pad') else True
-backing_path = R.par.Set.eval() if hasattr(R.par, 'Set') else 'Backings/test-251'
+backing_path = R.par.Set.eval() if hasattr(R.par, 'Set') else 'Backings/ii-v-i-vi'
 backing_level = R.par.Backinglevel.eval() if hasattr(R.par, 'Backinglevel') else 0.5
 voice_volume = R.par.Voicelevel.eval() if hasattr(R.par, 'Voicelevel') else 1.0
 instrument_level = R.par.Instrumentlevel.eval() if hasattr(R.par, 'Instrumentlevel') else 1.0
@@ -125,7 +125,7 @@ R.par.Source.menuNames = ['interface', 'microphone', 'file']
 R.par.Source.menuLabels = ['Audio interface (input 1)', 'Built-in microphone', 'Test file']
 R.par.Source = 'interface'
 page.appendFile('Testfile', label='Test file')
-R.par.Testfile = 'takes/test_canon.wav'
+R.par.Testfile = 'takes/test_chords_120.wav'    # a line over the backing set's progression (tools/make_test_chords.py 120)
 page.appendFloat('Bpm', label='Tempo (bpm)')
 R.par.Bpm = 100
 R.par.Bpm.normMin, R.par.Bpm.normMax = 50, 200
@@ -210,13 +210,17 @@ every_frame(body)
 node(B, outCHOP, 'out', 2, 0, [body])
 
 # ---------------------------------------------------------------- sound
+INTERFACE = ('Scarlett',)                               # the audio interface the instrument is on
+MIC = ('BuiltInMicrophone', 'MacBook', 'Built-in', 'Microphone')
 S = fresh('sound', 0, 400, 'Instrument (or test file) -> sound, level and note')
 live = node(S, audiodeviceinCHOP, 'live', 0, 1, bufferlength=0.03)
+# Devices are found by name each time the file opens (their full names carry a serial number), so
+# the TOE also opens on another computer: no Scarlett or no built-in microphone -> 'default'.
+FIND = "next((m for m in me.par.device.menuNames if any(w in m for w in {})), 'default')"
+expr(live, device=f"{FIND.format(INTERFACE)} if {ROOT}.par.Source == 'interface' else {FIND.format(MIC)}")
 devices = list(live.par.device.menuNames)
-interface = [m for m in devices if 'Scarlett' in m]
-mic = [m for m in devices if 'MacBook' in m or 'Built-in' in m or 'Microphone' in m]
-expr(live, device=f"{repr(interface[0] if interface else 'default')} if {ROOT}.par.Source == 'interface' else "
-                  f"{repr(mic[0] if mic else 'default')}")
+interface = [m for m in devices if any(w in m for w in INTERFACE)]
+mic = [m for m in devices if any(w in m for w in MIC)]
 live_in1 = node(S, selectCHOP, 'input_1', 1, 1, [live], channames='chan1')
 test = node(S, audiofileinCHOP, 'test_file', 0, 0, playmode='sequential', repeat='on', mono=True)
 expr(test, file=f'{ROOT}.par.Testfile', play=f"{ROOT}.par.Source == 'file'")
@@ -329,22 +333,16 @@ floor_frag = source(M, 'floor_frag', 'src/floor.frag', 8, 4)
 def room_mat(name, col, base, lines, alpha, reach, pdat, **pars):
     m = node(M, glslMAT, name, col, 3, vdat=vert.path, pdat=pdat.path, blending=True,
              srcblend='sa', destblend='one', depthwriting=False, **pars)
-    m.par.vec = 5
+    m.par.vec = 3
     m.par.vec0name = 'uLook'
     m.par.vec0valuex, m.par.vec0valuey, m.par.vec0valuez, m.par.vec0valuew = base, 1 if lines else 0, alpha, reach
-    m.par.vec1name = 'uAim'
-    for axis, zone in zip('xyz', ('left', 'right', 'front')):
-        expr(m, **{f'vec1value{axis}': f"op('zones')['aim_{zone}']"})
-    m.par.vec2name = 'uCam'
+    m.par.vec1name = 'uCam'
     for axis in 'xyz':
-        expr(m, **{f'vec2value{axis}': f"op('camera').par.t{axis}"})
-    expr(m, vec2valuew='absTime.seconds')
-    m.par.vec3name = 'uBeat'
-    for axis, chan in zip('xyzw', ('beat_zone', 'beat_now', 'beat_target', 'beat_alpha')):
-        expr(m, **{f'vec3value{axis}': f"op('zones')['{chan}']"})
-    m.par.vec4name = 'uTempo'
+        expr(m, **{f'vec1value{axis}': f"op('camera').par.t{axis}"})
+    expr(m, vec1valuew='absTime.seconds')
+    m.par.vec2name = 'uTempo'
     for axis, chan in zip('xyzw', ('tempo_phase', 'tempo_accent', 'tempo_on', 'tempo_beat')):
-        expr(m, **{f'vec4value{axis}': f"op('zones')['{chan}']"})
+        expr(m, **{f'vec2value{axis}': f"op('zones')['{chan}']"})
     m.par.array = 2
     for i, (uname, chop) in enumerate((('uLightPos', light_pos), ('uLightCol', light_col))):
         getattr(m.par, f'array{i}name').val = uname
@@ -355,12 +353,12 @@ def room_mat(name, col, base, lines, alpha, reach, pdat, **pars):
 
 # The floor counts the beat (src/floor.frag): drawn solid, its grid lines are drawn by the shader.
 floor_mat = room_mat('floor_mat', 8, 0.08, True, 0.8, 1.9, pdat=floor_frag)
-floor_mat.par.vec = 9
+floor_mat.par.vec = 7
 for i, (name, xyzw) in enumerate((('uMirrorP', (0, 0, 0, 0)), ('uMirrorN', (0, 0, 1, 0)), ('uMirrorU', (0, 1, 0, 0)),
                                    ('uMirrorR', (1, 0, 0, 0)))):
-    getattr(floor_mat.par, f'vec{5 + i}name').val = name
+    getattr(floor_mat.par, f'vec{3 + i}name').val = name
     for axis, v in zip('xyzw', xyzw):
-        getattr(floor_mat.par, f'vec{5 + i}value{axis}').val = v
+        getattr(floor_mat.par, f'vec{3 + i}value{axis}').val = v
 # The player writes depth where the cutout is solid, and is drawn first (draw priority), so the
 # lines that pass behind the player are hidden and the ones in front glow over the player.
 player_mat = node(M, constantMAT, 'player_picture', 10, 3, colormap=player_in.path, blending=True,
@@ -419,14 +417,14 @@ geo(M, 'floor', 8, 2, gridSOP, floor_mat, orient='zx', sizex=14, sizey=14, rows=
 for k, zone in enumerate(('left', 'right', 'front')):
     m = MIR.MIRRORS[zone]
     fm = room_mat('floor_in_%s_mat' % zone, 9 + k, 0.08, True, 0.8, 1.9, pdat=floor_frag, cullface='neither')
-    fm.par.vec = 9
+    fm.par.vec = 7
     rows = (('uMirrorP', tuple(float(v) for v in m['centre']) + (1,)), ('uMirrorN', tuple(float(v) for v in m['normal']) + (0,)),
             ('uMirrorU', tuple(float(v) for v in m['up']) + (m['size'][1] / 2,)),
             ('uMirrorR', tuple(float(v) for v in m['right']) + (m['size'][0] / 2,)))
     for i, (name, xyzw) in enumerate(rows):
-        getattr(fm.par, f'vec{5 + i}name').val = name
+        getattr(fm.par, f'vec{3 + i}name').val = name
         for axis, v in zip('xyzw', xyzw):
-            getattr(fm.par, f'vec{5 + i}value{axis}').val = v
+            getattr(fm.par, f'vec{3 + i}value{axis}').val = v
     geo(M, 'floor_in_' + zone, 9 + k, 2, gridSOP, fm, orient='zx', sizex=14, sizey=14, rows=29, cols=29, tz=-1.0)
 
 # The player, cut out of the camera picture, standing in the middle of the room.
@@ -568,9 +566,8 @@ safe = node(K, limitCHOP, 'speakers_no_clip', 4, -1, [limiter], type='clamp', mi
 # takes the buffer off its delay (src/canon.py Canon.process).
 out = node(K, audiodeviceoutCHOP, 'speakers_out', 5, -1, [safe], bufferlength=0.2)
 expr(out, active=f'{ROOT}.par.Speakers')
-# The audio interface by name: 'default' binds to whatever the Mac's output was when TD started.
-out_interface = [m for m in out.par.device.menuNames if 'Scarlett' in m]
-out.par.device = out_interface[0] if out_interface else 'default'
+# The audio interface if there is one ('default' = the computer's own output).
+expr(out, device=FIND.format(INTERFACE))
 # The recording gets the instrument and the room.
 instrument = both_sides(instrument_in, 'instrument', 1, -4)
 instrument_level = node(K, mathCHOP, 'instrument_level', 2.5, -4, [instrument])

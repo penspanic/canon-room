@@ -1,5 +1,5 @@
-# The colour of the note being played. Runs as the Script CHOP /project1/ink/colour and
-# outputs r, g, b, which src/marble.frag uses for new ink and src/picture.frag for the ring.
+# The colour of a note (note_colour). Text DAT /project1/room/colour_py; src/canon.py uses it
+# for the lines of light, so each pitch has its own colour.
 #
 # The colour is chosen in OKLCH, a colour space built so that equal steps look like equal
 # steps to the eye (plain HSV does not: greens all look alike, yellow looks much brighter
@@ -69,23 +69,3 @@ def note_colour(note):
     strength = min(max(STRENGTH_C4 + semitones / 12.0 * STRENGTH_OCTAVE, 0.0), 1.0)
     chroma = max_chroma(lightness, hue) * strength
     return tuple(to_screen(x) for x in linear(lightness, chroma, hue))
-
-
-def onSetupParameters(scriptOp):
-    page = scriptOp.appendCustomPage('Colour')
-    page.appendFloat('Tick', label='Tick (cook every frame)')
-    return
-
-
-def onPulse(par):
-    return
-
-
-def onCook(scriptOp):
-    note = op('sound')['note']        # 'sound' = this part's In CHOP
-    rgb = note_colour(note.eval() if note is not None else 60.0)
-    scriptOp.clear()
-    scriptOp.numSamples = 1
-    for name, value in zip('rgb', rgb):
-        scriptOp.appendChan(name)[0] = value
-    return

@@ -5,8 +5,8 @@
 # Why: the player hears the room through the speakers' buffer and plays along with what they
 # hear, and their instrument then comes in through the input's buffer. So in the recording the
 # instrument lands one round trip (Latency) behind the backing it was played with. Holding the
-# room back by that much puts them together again, as the player heard them. (TouchDesigner's
-# Delay CHOP held back 0.18 s more than asked, measured 12-14, so this counts samples itself.)
+# room back by that much puts them together again, as the player heard them. It counts samples
+# itself so the delay is exact.
 import numpy as np
 
 ROOT = '/project1'
@@ -43,7 +43,6 @@ def onCook(scriptOp):
     scriptOp.clear()
     scriptOp.isTimeSlice = True
     scriptOp.rate = rate
-    scriptOp.numSamples = out.shape[1]
     if src is not None:
         scriptOp.start = src.start
     scriptOp.appendChan('l').vals = out[0].tolist()

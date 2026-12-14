@@ -114,6 +114,13 @@ def read_set(path):
     return data
 
 
+def in_project(path):
+    """A path inside the project folder, written relative to it, so the saved file opens elsewhere."""
+    if path and os.path.isabs(path) and path.startswith(project.folder + '/'):
+        return os.path.relpath(path, project.folder)
+    return path
+
+
 def backing_set(root):
     """The loaded backing set, or None. Reloaded when the Set parameter changes."""
     path = root.par.Set.eval().strip() if hasattr(root.par, 'Set') else ''
@@ -124,10 +131,10 @@ def backing_set(root):
         bs = state['set']
         player, intro = op('backing'), op('backing_intro')
         if player is not None:
-            player.par.file = bs['_audio'] if bs else ''
+            player.par.file = in_project(bs['_audio']) if bs else ''
             player.par.repeat = 'on' if bs and bs.get('loop') else 'off'
         if intro is not None:
-            intro.par.file = bs['_intro'] if bs else ''
+            intro.par.file = in_project(bs['_intro']) if bs else ''
     return state.get('set')
 
 

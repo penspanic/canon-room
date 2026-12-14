@@ -22,7 +22,7 @@ out Vertex {
     vec3 worldPos;
     vec3 worldNorm;
     vec4 color;
-    vec4 shape;          // form, morph, flare, bead (0..1 along the beads)
+    vec4 shape;          // form, morph, flare, shimmer (0..1)
 } oVert;
 
 int K;

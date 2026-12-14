@@ -1,6 +1,6 @@
 # Development bridge: runs Python sent from this machine inside TouchDesigner.
 # Only accepts 127.0.0.1 requests carrying the token in tools/.bridge_token.
-# Removed from release builds by tools/release.py.
+# Left out of the submitted TOE by tools/package.py.
 import contextlib
 import io
 import json

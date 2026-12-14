@@ -21,6 +21,5 @@ Recordings/
 *.aiff
 *.mp4
 *.zip
-.submission/**/lo/
-.submission/**/render/
+.submission/
 __pycache__/

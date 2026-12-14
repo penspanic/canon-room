@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import canon  # noqa: E402
 import colour  # noqa: E402
-import shell  # noqa: E402
+import mirrors  # noqa: E402
 
 
 def read(path):
@@ -42,7 +42,7 @@ def main():
     bpm = float(sys.argv[2]) if len(sys.argv) > 2 else 100.0
     beats = int(sys.argv[3]) if len(sys.argv) > 3 else 2
     x, rate = read(src)
-    c = canon.Canon(shell, colour.note_colour, rate)
+    c = canon.Canon(mirrors, colour.note_colour, rate)
     c.bpm, c.delay_beats, c.latency = bpm, beats, 0.0
     hop = rate / 60.0
     out = np.zeros(len(x))

@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tools'))
 import canon  # noqa: E402
 import colour  # noqa: E402
-import shell  # noqa: E402
+import mirrors  # noqa: E402
 import songs  # noqa: E402
 from sketch_canon import RATE, room, tone  # noqa: E402
 from try_canon import write  # noqa: E402
@@ -44,7 +44,7 @@ def melody(notes, beat, rng):
 
 
 def run(x, bpm, delay, aims):
-    c = canon.Canon(shell, colour.note_colour, RATE)
+    c = canon.Canon(mirrors, colour.note_colour, RATE)
     c.bpm, c.delay_beats, c.latency = bpm, delay, 0.0
     lead = 0.3
     pad = np.concatenate([np.zeros(int(lead * RATE)), x, np.zeros(int((c.delay() + 1.5) * RATE))])

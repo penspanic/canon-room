@@ -7,11 +7,10 @@
 #   front   a wide mirror high up behind the player, tilted down;   (default: a fifth above)
 #           the instrument is raised to aim at it
 #
-# Each mirror carries a scale ladder: a rung for every note of the key, as high on the glass as
-# the note sounds (CENTRE_PITCH at the middle, RUNG metres per semitone). A note arrives on its
-# rung, and the room's copy leaves by climbing (or stepping down) the rungs of the interval, one
-# step per scale degree: a third is two steps, a fifth four. Degree and scale both come from
-# words for a step and a staircase.
+# Each mirror carries a staff: a line for every note of the key, as high on the glass as the
+# note sounds (CENTRE_PITCH at the middle, RUNG metres per semitone). A note lands on its own
+# line, and the room's copy leaves from the line of the note it sings: a third is two lines up
+# or down, a fifth four.
 #
 # Directions: x to the screen's right, y up, z toward the camera. The player stands at x = 0, z = 0.
 import numpy as np
@@ -58,29 +57,9 @@ def frame(zone):
 
 
 def on_glass(zone, pitch):
-    """Where a note arrives on the mirror: its rung, at the middle of the panel's width.
-    pitch may be an array; the rung is kept inside the panel."""
+    """Where a note arrives on the mirror: its line, at the middle of the panel's width.
+    pitch may be an array; the point is kept inside the panel."""
     m = MIRRORS[zone]
     half = m['size'][1] / 2 - 0.12
     v = np.clip((np.asarray(pitch, dtype=np.float64) - CENTRE_PITCH) * RUNG, -half, half)
     return m['centre'] + np.multiply.outer(v, m['up'])
-
-
-def hit(origin, direction):
-    """The mirror a ray from origin meets first: (point, normal) or None. (Kept for the old
-    interface; the canon uses frame and on_glass.)"""
-    o, d = np.asarray(origin, float), _unit(direction)
-    best = None
-    for m in MIRRORS.values():
-        den = np.dot(d, m['normal'])
-        if abs(den) < 1e-6:
-            continue
-        t = np.dot(m['centre'] - o, m['normal']) / den
-        if t <= 0:
-            continue
-        p = o + d * t
-        q = p - m['centre']
-        if abs(np.dot(q, m['right'])) <= m['size'][0] / 2 and abs(np.dot(q, m['up'])) <= m['size'][1] / 2:
-            if best is None or t < best[0]:
-                best = (t, p, m['normal'])
-    return None if best is None else (best[1], best[2])

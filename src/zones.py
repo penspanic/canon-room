@@ -1,7 +1,9 @@
-# How strongly each mirror lights up: aim_* = the instrument points there (smoothed), flash_* =
-# the room's voice is coming from it, rung_* = the stairs on its glass (src/mirror.frag). beat_* = a wall counting beats (unused here: zone -1).
-# tempo_* = the running beat (the floor counts it): phase, first beat of the bar, on, beat in bar 0..3.
-# Script CHOP /project1/room/zones; the room's materials read it.
+# What the room's materials read each frame. Script CHOP /project1/room/zones.
+#   aim_*      how much the instrument points at each mirror (smoothed)
+#   flash_*    the room's voice is coming from that mirror
+#   rung_*     the marks on its glass: the note landing, the note sung back, strength (src/mirror.frag)
+#   chord_mask the chord sounding now, 12 bits (bit k = pitch class k)
+#   tempo_*    the running beat for the floor: phase in the beat, first beat of the bar, on, beat 0..3
 def onSetupParameters(scriptOp):
     page = scriptOp.appendCustomPage('Zones')
     page.appendFloat('Tick', label='Tick (cook every frame)')
@@ -22,15 +24,9 @@ def onCook(scriptOp):
         rung = c.rungs[zone] if c else (0.0, 0.0, 0.0, 0.0)
         for name, v in zip(('from', 'to', 'strength'), rung[:3]):
             scriptOp.appendChan('rung_%s_%s' % (name, zone))[0] = float(v)
-    # The chord sounding now, as 12 bits (bit k = pitch class k), for the mirrors' rungs.
     chord = c.chord_at(absTime.seconds) if c else None
     scriptOp.appendChan('chord_mask')[0] = float(sum(1 << pc for pc in chord[3])) if chord else 0.0
-    clock = getattr(c, 'clock', None) if c else None
-    values = (('left', 'right', 'front').index(clock[0]), clock[1], clock[2], clock[3]) if clock else (-1, 0, 1, 0)
-    for name, v in zip(('beat_zone', 'beat_now', 'beat_target', 'beat_alpha'), values):
-        scriptOp.appendChan(name)[0] = float(v)
-    # The running beat: phase 0..1 through the beat, 1 on the bar's first beat, 1 in beats mode, beat in bar.
-    if c and c.mode == 'beats':
+    if c:
         _, phase, in_bar = c.tempo(absTime.seconds)
         values = (phase, 1.0 if in_bar == 0 else 0.0, 1.0, in_bar)
     else:

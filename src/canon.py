@@ -13,14 +13,14 @@
 # Sound: a pitch-synchronous grain shifter (Shifter). The room's voice is late anyway, so it can
 # look ahead: a note's attack is moved by the note's interval, not the silence's before it.
 #
-# Picture (the room is src/mirrors.py: three mirrors, each with a scale ladder on the glass):
-#   going    what is played streams out from in front of the player as a pale string of beads.
-#            Aimed at a mirror it flies there and touches the glass on its note's rung just when
-#            the room sings it back; facing the camera it flies toward the camera and fades.
-#   back     the room's copy leaves the mirror as a solid line in the mirror's colour, climbing
-#            or stepping down the interval one scale degree at a time, and fades.
-# The mirrors show real reflections of both (src/strand.vert), and the ladder on the glass lights
-# the steps the note takes (src/mirror.frag, from Canon.rungs).
+# Picture (the room is src/mirrors.py: three mirrors, each with a staff of the key's notes):
+#   going    what is played streams out from the instrument as a pale line, one capsule per
+#            note in that note's colour. Aimed at a mirror it flies to its own note's line on the
+#            glass, slides up or down to the note the room will sing, and leaves from there;
+#            facing the camera it flies toward the camera and fades.
+#   back     the room's copy leaves the mirror as a solid line in its new note's colour and fades.
+# The mirrors show real reflections of both (src/strand.vert). The glass marks where the note
+# landed and where it is sung back (src/mirror.frag, from Canon.rungs).
 import math
 
 import numpy as np
@@ -43,7 +43,7 @@ FADE = 0.03             # seconds the room's ear opens or shuts in when the aim 
 
 # Aiming (src/body.py swing and raise). Each wall is entered past ON and left only below OFF,
 # so a wobble at the edge does not flip it.
-RAISE_ON, RAISE_OFF = 0.6, 0.4     # 0.6 = hands 0.15 shoulder widths above neutral (src/body.py RAISE_SPAN 0.25), measured 12-14
+RAISE_ON, RAISE_OFF = 0.6, 0.4     # 0.6 = hands 0.15 shoulder widths above the neutral posture
 SIDE_ON, SIDE_OFF = 0.25, 0.12
 # Raised past SIDE_LIFT_FROM, a side needs a bigger turn: at the raise threshold (0.7) about 1.9x.
 # Below it the raise is only the tracking's wobble in a level posture and changes nothing.
@@ -51,9 +51,6 @@ SIDE_LIFT, SIDE_LIFT_FROM = 1.5, 0.4
 
 STACK = np.array([0.0, 1.25, 2.2])     # in front of the player, where the line starts
 ZONES = ('left', 'right', 'front')
-AIM_DIR = {'left': np.array([-1.0, 0.1, -0.85]),
-           'right': np.array([1.0, 0.1, -0.85]),
-           'front': np.array([0.0, 0.75, -1.0])}
 ZONE_TINT = {'left': np.array([1.0, 0.6, 0.3]),
              'right': np.array([0.35, 0.85, 1.0]),
              'front': np.array([0.85, 0.6, 1.0])}
@@ -261,8 +258,8 @@ class Shifter:
 
 
 class Canon:
-    def __init__(self, shell, note_colour, rate=44100.0):
-        self.shell = shell
+    def __init__(self, mirrors, note_colour, rate=44100.0):
+        self.mirrors = mirrors          # src/mirrors.py: where each mirror stands
         self.note_colour = note_colour
         self.rate = rate
         self.bpm = 100.0
@@ -277,12 +274,11 @@ class Canon:
         self.aim_strength = {z: 0.0 for z in ZONES}
         self.flash = {z: 0.0 for z in ZONES}
         self.lights = []
-        self.rungs = {z: (0.0, 0.0, 0.0, 0.0) for z in ZONES}   # per mirror: from, to, strength, climb 0..1
+        self.rungs = {z: (0.0, 0.0, 0.0, 0.0) for z in ZONES}   # per mirror: note landing, note sung back, strength, slide 0..1
         self.origin = None                  # a downbeat of the running beat (the click)
         self.source = STACK.copy()          # where the lines start: the instrument's end (src/engine.py)
         self.chords = []                    # the progression: (symbol, root, pitch classes) per bar, looped
         self.harmony = 'avoid'              # how copies fit the chord (fit_to_chord)
-        self.mode = 'beats'                 # (for the click and the room's pulse)
         self.shifter = None
         self.ring = np.zeros(WINDOW)
         self.note = None                    # the note being played (whole MIDI note) or None
@@ -475,24 +471,10 @@ class Canon:
         return np.column_stack([np.interp(notes, self._grid, self._table[:, k]) for k in range(3)])
 
     def _frame(self, zone):
-        """The mirror (src/mirrors.py frame) or, with the old shell, a stand-in frame."""
-        if hasattr(self.shell, 'frame'):
-            return self.shell.frame(zone)
-        if not hasattr(self, '_walls'):
-            self._walls = {}
-        if zone not in self._walls:
-            hit = self.shell.hit(STACK, AIM_DIR[zone])
-            if hit is None:
-                d = AIM_DIR[zone] / np.linalg.norm(AIM_DIR[zone])
-                hit = (STACK + d * 4, -d)
-            self._walls[zone] = {'centre': hit[0], 'normal': hit[1], 'up': np.array([0.0, 1.0, 0.0])}
-        return self._walls[zone]
+        return self.mirrors.frame(zone)
 
     def _on_glass(self, zone, pitch):
-        if hasattr(self.shell, 'on_glass'):
-            return self.shell.on_glass(zone, pitch)
-        f = self._frame(zone)
-        return f['centre'] + np.multiply.outer((np.asarray(pitch, float) - 64) * SEMITONE * 0.6, f['up'])
+        return self.mirrors.on_glass(zone, pitch)
 
     def _runs(self, now):
         """Stretches of sound, split at silences and where the aim changes: lists of history entries."""
@@ -598,7 +580,7 @@ class Canon:
                 strength = float((1 - v[k]) ** 0.7) * float(min(1.0, 0.4 + lv[k] * 2))
                 if strength > rungs[wall][2]:
                     rungs[wall] = (float(p[k]), float(q[k]), strength, 1.0)
-        # Aiming at a mirror while playing: its stairs show where the note being played will go.
+        # Aiming at a mirror while playing: its marks show where the note being played will go.
         if self.aim is not None and self.note is not None and rungs[self.aim][2] < 0.35:
             to = self.note + self.fit(self.note, self.steps[self.aim], now + self.delay())
             rungs[self.aim] = (float(self.note), float(to), 0.35, 0.0)

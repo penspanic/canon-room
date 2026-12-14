@@ -1,5 +1,7 @@
-# The lights of the room for src/floor.frag: 16 samples, channels x y z w (position, strength)
-# and r g b (colour), a (seconds since the wall was hit, for its ring; -1 for other lights). Script CHOP /project1/room/lights; unused samples have strength 0.
+# The lights on the floor (src/floor.frag). Script CHOP /project1/room/lights, 16 samples:
+#   x y z w   position and strength (unused samples have strength 0)
+#   r g b     colour
+#   a         seconds since a mirror was hit, for its ring (-1 for other lights)
 COUNT = 16
 
 

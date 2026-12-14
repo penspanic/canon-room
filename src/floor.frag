@@ -81,7 +81,7 @@ void main()
     float far = length(p - uCam.xyz);
     float depth = 0.45 + 0.75 * exp(-max(far - 4.0, 0.0) * 0.15);
 
-    // The grid, as before, and the light the sound throws on it.
+    // The grid, and the light the sound throws on it.
     float grid = max(lineAt(q.x / 0.5, 1.2), lineAt(q.y / 0.5, 1.2));
     vec3 lit = vec3(0.0);
     for (int i = 0; i < 16; i++) {

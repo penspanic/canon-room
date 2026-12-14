@@ -7,9 +7,6 @@
 ROOT = '/project1'
 X0, SLOT_Y, SLOT_W, SLOT_H, SLOT_GAP, MAX_SLOTS = 32, 156, 84, 34, 8, 8
 HARMONY_WORDS = {'avoid': 'AVOID CLASHES', 'chord': 'CHORD TONES ONLY', 'key': 'KEY ONLY'}
-ZONE_WORDS = {'left': 'LEFT MIRROR', 'right': 'RIGHT MIRROR', 'front': 'HIGH MIRROR'}
-STEP_WORDS = {-7: 'OCTAVE BELOW', -5: '6TH BELOW', -4: '5TH BELOW', -2: '3RD BELOW', 0: 'UNISON',
-              2: '3RD ABOVE', 4: '5TH ABOVE', 5: '6TH ABOVE', 7: 'OCTAVE ABOVE'}   # as the walls' labels
 _cache = {'frame': None, 'data': None}
 
 
@@ -26,7 +23,7 @@ def _data():
     c = eng.state['core']
     root = op(ROOT)
     d = {'chord': '', 'next': '', 'slots': [], 'cur': -1, 'beat': 0, 'phase': 0.0, 'bpm': '', 'line1': '',
-         'line2': '', 'line3': '', 'aim': '', 'aim_zone': -1, 'aim_on': 0.0, 'tint': (1, 1, 1)}
+         'line2': '', 'line3': ''}
     if c is not None:
         now = absTime.seconds
         n, phase, in_bar = c.tempo(now)
@@ -55,14 +52,6 @@ def _data():
             d['line3'] = 'BACKING   %s   %d:%02d' % (name, t // 60, t % 60)
         else:
             d['line3'] = 'BACKING   PRESS ENTER TO START'
-        if c.aim is None:
-            d['aim'] = 'FACING THE CAMERA   \u00b7   THE ROOM IS QUIET'
-        else:
-            steps = c.steps[c.aim]
-            d['aim'] = '%s   \u00b7   %s' % (ZONE_WORDS[c.aim], STEP_WORDS.get(steps, '%+d STEPS' % steps))
-            d['aim_zone'] = canon.ZONES.index(c.aim)
-            d['tint'] = tuple(float(v) for v in canon.ZONE_TINT[c.aim])
-        d['aim_on'] = max(c.aim_strength.values()) if c.aim else 0.0
     _cache['frame'], _cache['data'] = absTime.frame, d
     return d
 
@@ -83,11 +72,6 @@ def slot_alpha(i):
 
 def num(name):
     d = _data()
-    if name == 'pill':
-        # the aim pill's width: the words (src/hud.py hud_aim, 15 pt with tracking) and a margin
-        return 70.0 + 15.0 * len(d['aim'])
     if name == 'n':
         return float(len(d['slots']))
-    if name in ('tint_r', 'tint_g', 'tint_b'):
-        return d['tint']['rgb'.index(name[-1])]
     return float(d[name])
