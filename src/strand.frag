@@ -1,6 +1,6 @@
 // The lines' light (see strand.vert), drawn additively.
-//   going  pale: mostly white with a little of the note's colour, bright beads, a soft rim
-//   back   the mirror's colour, solid: a bright core and edge
+//   going  the note's colour, a little paled, a bright rim
+//   back   the new note's colour with some of the mirror's: a bright core and edge
 // A reflection (uMirrorP.w = 1) is kept only where it is seen through its mirror's panel, and is
 // a little dimmer and cooler, like light in glass.
 uniform vec4 uCam;       // xyz = camera position, w = seconds
@@ -37,7 +37,7 @@ void main()
         float x = abs(dot(q, uMirrorR.xyz)) - uMirrorR.w;
         float y = abs(dot(q, uMirrorU.xyz)) - uMirrorU.w;
         if (x > 0.0 || y > 0.0) discard;
-        dim = 0.55 * smoothstep(0.0, 0.12, -max(x, y));  // fade in at the frame
+        dim = 0.75 * smoothstep(0.0, 0.12, -max(x, y));  // fade in at the frame
     }
     vec3 n = normalize(iVert.worldNorm);
     vec3 v = normalize(uCam.xyz - iVert.worldPos);
@@ -48,9 +48,8 @@ void main()
     vec3 col = iVert.color.rgb;
     vec3 c;
     if (form == 0) {
-        vec3 pale = mix(vec3(0.9, 0.93, 1.0), col, 0.3);
-        float bead = smoothstep(0.55, 1.0, iVert.shape.w);
-        c = pale * (0.05 + 0.18 * core + 0.75 * rim) + pale * bead * 0.6;
+        vec3 pale = mix(vec3(0.95, 0.96, 1.0), col, 0.7);
+        c = pale * (0.3 + 0.75 * core + 0.55 * rim) * (0.85 + 0.3 * iVert.shape.w);   // lit through, so it reads round
     } else {
         c = col * (0.35 + 0.45 * core + 1.5 * rim);
     }

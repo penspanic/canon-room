@@ -60,8 +60,11 @@ ZONE_TINT = {'left': np.array([1.0, 0.6, 0.3]),
 GOING, BACK = 0, 1      # the line's form (src/strand.vert): on its way out, or the room's copy
 SOLO_TIME = 2.2         # seconds a line played toward the camera takes to fly off and fade
 SOLO_DIR = np.array([0.0, 0.9, 2.2])   # where it goes in that time: forward (toward the camera) and up
-CLIMB = 0.55            # share of the way back spent climbing the interval's steps
-GOING_THIN = 0.55       # the going line is thinner than the room's copy
+GOING_THIN = 0.75       # the going line is thinner than the room's copy
+LAND = 0.8              # share of the delay spent flying to the mirror; the rest it slides on the
+                        # glass from its own line to the line the room sings it back on
+NOTE_EDGE = 0.045       # seconds over which a note swells from the thread between notes
+THREAD = 0.22           # the line's radius between two notes, as a share of the note's
 
 STRAND = 160            # points along each line
 STRANDS = 10            # lines drawn at once
@@ -70,7 +73,6 @@ RADIUS = (0.035, 0.1)   # the line's radius: quiet .. loud
 GAP = 0.18              # seconds of silence that end one line and start the next
 RETURN = 2.6            # seconds a line takes to leave the mirror and fade
 OUT_DIST = 2.8          # metres it travels away from the mirror
-RUNG_UP = 0.15          # metres the room's copy rises per semitone as it flies back (the glass uses 0.085)
 
 
 def smooth(u):
@@ -276,7 +278,6 @@ class Canon:
         self.flash = {z: 0.0 for z in ZONES}
         self.lights = []
         self.rungs = {z: (0.0, 0.0, 0.0, 0.0) for z in ZONES}   # per mirror: from, to, strength, climb 0..1
-        self._steps_cache = {}
         self.origin = None                  # a downbeat of the running beat (the click)
         self.source = STACK.copy()          # where the lines start: the instrument's end (src/engine.py)
         self.chords = []                    # the progression: (symbol, root, pitch classes) per bar, looped
@@ -505,31 +506,6 @@ class Canon:
             runs.append(cur)
         return runs
 
-    def _ladder(self, note, steps):
-        """Semitones from note to each scale degree on the way to steps degrees away (0, .., steps)."""
-        key = (int(note), steps, self.key, self.scale)
-        if key not in self._steps_cache:
-            sign = 1 if steps >= 0 else -1
-            self._steps_cache[key] = np.array([interval(int(note), sign * k, self.key, self.scale)
-                                               for k in range(abs(steps) + 1)], dtype=float)
-        return self._steps_cache[key]
-
-    def _climb(self, notes, steps, u):
-        """Height in semitones above each note after climbing u (0..1) of the way: one step per scale
-        degree, each a tread (still) then a riser (quick)."""
-        n = abs(steps)
-        if n == 0:
-            return np.zeros(len(notes))
-        k = np.clip(u, 0, 1) * n
-        i = np.minimum(np.floor(k).astype(int), n - 1)
-        rise = smooth((k - i - 0.45) / 0.45)
-        out = np.empty(len(notes))
-        for note in np.unique(notes):
-            sel = notes == note
-            lad = self._ladder(note, steps)
-            out[sel] = lad[i[sel]] + (lad[i[sel] + 1] - lad[i[sel]]) * rise[sel]
-        return out
-
     def strands(self, now):
         """The lines to draw (see src/strand.vert): what is on its way, and what has come back.
         Also refreshes self.lights and self.rungs."""
@@ -548,7 +524,13 @@ class Canon:
             lv = np.interp(ts, tm, level)
             col = self._colours(p)
             start = self.source + np.column_stack([np.zeros(STRAND), (p - 64) * SEMITONE * 0.3, np.zeros(STRAND)])
-            radius_of = RADIUS[0] + (RADIUS[1] - RADIUS[0]) * lv
+            # One note = one capsule: the line pinches to a thread where the note changes (and at
+            # both ends), so each note reads on its own.
+            notes_run = np.round(pitch)
+            cuts = [t[0], t[-1]] + [run[i]['t'] for i in range(1, len(run)) if notes_run[i] != notes_run[i - 1]]
+            gap = np.min(np.abs(ts[:, None] - np.array(cuts)[None, :]), axis=1)
+            shape = THREAD + (1 - THREAD) * smooth(gap / NOTE_EDGE)
+            radius_of = (RADIUS[0] + (RADIUS[1] - RADIUS[0]) * lv) * shape
             seed = (tm[0] * 0.37) % 1.0
 
             if wall is None:
@@ -569,53 +551,48 @@ class Canon:
 
             f = self._frame(wall)
             normal = f['normal']
-            steps = self.steps[wall]
-            arrive = self._on_glass(wall, p) + normal * 0.08
+            sung = np.interp(ts, tm, shifts)                    # semitones the room moves each note
+            q = p + sung
             u = (now - ts) / D                                  # 0 just played .. 1 heard from the mirror
-            # ---- on its way: the part played less than D ago
+            # ---- on its way: flies to its own line on the glass (u < LAND), then slides along the
+            # glass to the line the room will sing it on, and is there when it is heard (u = 1)
             going = (u >= 0) & (u < 1.0)
             if going.any():
                 uu = np.clip(u, 0, 1)
-                e = uu ** 1.4
-                pos = lerp(start, arrive, e[:, None]) + np.outer(np.sin(math.pi * uu), [0.0, 0.3, 0.0])
+                fly = np.clip(uu / LAND, 0, 1)
+                slide = smooth((uu - LAND) / (1 - LAND))
+                here = p + sung * slide
+                land = self._on_glass(wall, here) + normal * 0.08
+                pos = lerp(start, land, (fly ** 1.4)[:, None]) + np.outer(np.sin(math.pi * fly), [0.0, 0.3, 0.0])
                 a = np.where(going, 1.0, 0.0)
-                out.append({'pos': pos, 'radius': radius_of * GOING_THIN * a, 'rgba': np.column_stack([col, a]),
+                out.append({'pos': pos, 'radius': radius_of * GOING_THIN * a,
+                            'rgba': np.column_stack([self._colours(here), a]),
                             'form': GOING, 'morph': uu, 'flare': 0.6 * np.exp(-np.maximum(now - ts, 0) * 4.0),
                             'seed': seed})
                 head = int(np.argmax(np.where(going, ts, -1)))
                 lights.append((pos[head], col[head], 0.45 * lv[head]))
-            # ---- the room's copy: leaves the glass climbing the interval, then fades
+                on_glass = going & (uu >= LAND - 0.05)
+                if on_glass.any():
+                    k = int(np.argmax(np.where(on_glass, uu, -1)))
+                    rungs[wall] = (float(p[k]), float(q[k]), 0.7, float(slide[k]))
+            # ---- the room's copy: leaves the glass from the line it is sung on, in its new colour
             back = (u >= 1.0) & (u < 1.0 + RETURN / D)
             if back.any():
                 v = np.clip((now - ts - D) / RETURN, 0, 1)
-                notes = np.round(p)
-                climb = self._climb(notes, steps, v / CLIMB)
-                # The copy as actually sung (fitted to the chord, src fit_to_chord) may end a step
-                # off the scale's count: slide the difference in as it climbs.
-                counted = self._climb(notes, steps, np.ones(STRAND))
-                sung = np.interp(ts, tm, shifts)
-                climb = climb + (sung - counted) * smooth(v / CLIMB)
-                q = p + sung
+                frm = self._on_glass(wall, q) + normal * 0.08
                 out_dir = normal + np.array([0.0, 0.1, 0.0])
-                pos = (arrive + np.outer(smooth(v) ** 0.8 * OUT_DIST, out_dir)
-                       + np.outer(climb * RUNG_UP, [0.0, 1.0, 0.0]))
+                pos = frm + np.outer(smooth(v) ** 0.8 * OUT_DIST, out_dir)
                 a = np.where(back, (1 - v) ** 1.2, 0.0)
-                colour = self._colours(p + climb) * 0.3 + ZONE_TINT[wall] * 0.7
-                radius = radius_of * np.where(back, 1.0, 0.0) * (0.8 + 0.6 * smooth(v * 3))
-                flare = np.where(back, 0.4 * np.exp(-v * 6.0), 0.0)
+                colour = self._colours(q) * 0.7 + ZONE_TINT[wall] * 0.3
+                radius = radius_of * 0.85 * np.where(back, 1.0, 0.0)
+                flare = np.where(back, 0.5 * np.exp(-v * 6.0), 0.0)
                 out.append({'pos': pos, 'radius': radius, 'rgba': np.column_stack([colour, a]),
                             'form': BACK, 'morph': v, 'flare': flare, 'seed': (tm[0] * 0.53) % 1.0})
                 k = int(np.argmin(np.where(back, v, 9)))
-                lights.append((arrive[k] + normal * 0.3, colour[k], 1.2 * lv[k] * (1 - v[k])))
+                lights.append((frm[k] + normal * 0.3, colour[k], 1.2 * lv[k] * (1 - v[k])))
                 strength = float((1 - v[k]) ** 0.7) * float(min(1.0, 0.4 + lv[k] * 2))
                 if strength > rungs[wall][2]:
-                    rungs[wall] = (float(p[k]), float(q[k]), strength, float(min(v[k] / CLIMB, 1.0)))
-            # The note about to arrive lights its rung a little ahead.
-            soon = going & (u > 0.75)
-            if soon.any():
-                k = int(np.argmax(np.where(soon, u, -1)))
-                if rungs[wall][2] < 0.3:
-                    rungs[wall] = (float(p[k]), float(p[k]), 0.3 * float((u[k] - 0.75) / 0.25), 0.0)
+                    rungs[wall] = (float(p[k]), float(q[k]), strength, 1.0)
         # Aiming at a mirror while playing: its stairs show where the note being played will go.
         if self.aim is not None and self.note is not None and rungs[self.aim][2] < 0.35:
             to = self.note + self.fit(self.note, self.steps[self.aim], now + self.delay())

@@ -5,8 +5,9 @@
 // instance is one line.
 //
 // Rows per line: 0-2 position, 3 radius, 4-7 colour and alpha, 8 form, 9 morph, 10 flare, 11 seed.
-//   form 0  going: a string of beads running forward, pale (what the player just played)
-//   form 1  back: a solid line in the mirror's colour (the room's copy, climbing its interval)
+//   form 0  going: one capsule per note in the note's colour, flying to its line on the mirror
+//           and sliding along the glass to the line the room sings it on (src/canon.py)
+//   form 1  back: the room's copy, capsules in the new notes' colour leaving that line
 // morph = how far along its way it is (0..1), flare = the moment it is played or heard.
 //
 // uMirror (w = 1) draws the reflection in one mirror: every point is reflected in the mirror's
@@ -64,9 +65,10 @@ void main()
 
     float bead = 0.0;
     if (form == 0) {
-        // Beads that run toward the line's front (the oldest end, index 0), so it reads as moving out.
-        bead = 0.5 + 0.5 * sin(fj * 0.55 + t * 9.0 + seed * 6.2832);
-        r *= 0.5 + 0.6 * smoothstep(0.55, 0.95, bead);
+        // Each note is already a capsule (src/canon.py pinches the line between notes); a faint
+        // shimmer runs along it toward the front, so it reads as moving out.
+        bead = 0.5 + 0.5 * sin(fj * 0.35 + t * 7.0 + seed * 6.2832);
+        r *= 0.92 + 0.08 * bead;
     } else {
         // Solid, breathing a little.
         float wob = TDSimplexNoise(vec4(s * 5.0 + seed * 13.0, ca, sa, t * 0.6));

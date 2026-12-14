@@ -70,7 +70,7 @@ void main()
         float x = abs(dot(h, uMirrorR.xyz)) - uMirrorR.w;
         float y = abs(dot(h, uMirrorU.xyz)) - uMirrorU.w;
         if (x > 0.0 || y > 0.0) discard;
-        dim = 0.45 * smoothstep(0.0, 0.12, -max(x, y));
+        dim = 0.6 * smoothstep(0.0, 0.12, -max(x, y));
     }
     vec3 p = iVert.srcPos;
     vec2 q = p.xz;

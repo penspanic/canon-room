@@ -2,7 +2,6 @@
 #   top left    the chord now (large), the next one, the progression as a row of slots (the one
 #               playing lit) and the bar's beats under them (src/hud.frag draws the shapes)
 #   top right   tempo, key, how late the room follows, how it fits the chords, the backing
-#   bottom      where the instrument points and what the room does with it
 # The Text TOPs and src/hud.frag read text(name) and num(name); everything is worked out once a
 # frame from the engine (src/engine.py) here. Layout numbers are pixels on the 1280 x 720 picture.
 ROOT = '/project1'

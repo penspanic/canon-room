@@ -1,12 +1,10 @@
 // The HUD's shapes (GLSL TOP /project1/room/hud_shapes); its words are Text TOPs (src/hud.py).
 //   slots   the progression, one rounded box per chord along the top left; the one playing is
 //           filled; under them the bar's four beats
-//   aim     a pill at the bottom in the colour of the mirror the instrument points at
 // Pixels on the 1280 x 720 picture, measured from the top left (as src/hud.py).
 uniform vec4 uSlots;    // x = count, y = playing (-1 none), z = beat in bar 0..3, w = phase in the beat
 uniform vec4 uGeom;     // x = left, y = top, z = slot width, w = slot height
-uniform vec4 uGap;      // x = gap between slots, y = the aim pill's width
-uniform vec4 uAim;      // rgb = colour, a = how surely it points there (0 = at the camera)
+uniform vec4 uGap;      // x = gap between slots
 
 out vec4 fragColor;
 
@@ -50,14 +48,6 @@ void main()
         }
     }
 
-    // The aim pill, bottom centre.
-    vec2 pc = vec2(res.x * 0.5, res.y - 40.0);
-    float d = box(p, pc, vec2(uGap.y * 0.5, 18.0), 18.0);
-    float edge = 1.0 - smoothstep(0.0, 1.2, abs(d) - 0.6);
-    float inside = 1.0 - smoothstep(-0.5, 0.5, d);
-    vec3 tint = mix(vec3(0.7), uAim.rgb, step(0.01, uAim.a));
-    float a = edge * (0.35 + 0.55 * uAim.a) + inside * (0.10 + 0.18 * uAim.a);
-    col = max(col, vec4(tint * a, a));
 
     fragColor = TDOutputSwizzle(col);
 }

@@ -3,14 +3,15 @@
 // here is only the light on it:
 //   glass    a faint tint, a sheen that slides slowly across, brighter at a grazing look
 //   frame    a thin bright edge in the mirror's colour, brighter while the instrument aims here
-//   ladder   a rung for every note of the key, at the height the note sounds (src/mirrors.py);
-//            the key's tonic rungs reach across the whole glass
-//   stairs   the steps a note takes here: from the rung it arrives on, one step per scale degree,
-//            to the rung the room sings it back on. A light keeps climbing them while it sounds.
-//   flash    when the room's copy is heard, the glass lights up and a ring runs out from the rung.
+//   staff    a line across the glass for every note of the key, at the height the note sounds
+//            (src/mirrors.py): hairlines, the tonic a little brighter, and the notes of the chord
+//            sounding now bright, thicker and in the mirror's colour, so the chord reads as lines
+//   marks    where a note lands (a small ring on its line) and the line the room sings it back on
+//            (a bright dash), joined by a faint dotted path: the interval, as lines apart
+//   flash    when the room's copy is heard, the glass lights up and a ring runs out from the mark.
 uniform vec4 uSize;      // x = half width, y = half height, z = seconds, w = key (0..11)
 uniform vec4 uState;     // x = aim (0..1), y = flash (0..1), z = 0 major / 1 minor, w = steps (signed)
-uniform vec4 uRung;      // x = from note, y = to note, z = strength (0..1), w = chord now (bit k = pitch class k)
+uniform vec4 uRung;      // x = note landing, y = note sung back, z = strength (0..1), w = chord now (bit k = pitch class k)
 uniform vec4 uTint;      // rgb = the mirror's colour
 uniform vec4 uCam;       // xyz = camera position
 
@@ -85,81 +86,66 @@ void main()
     vec3 v = normalize(uCam.xyz - iVert.worldPos);
     float graze = pow(1.0 - abs(dot(n, v)), 3.0);
 
-    // Glass.
+    // Glass: dark, so what it reflects (the floor, the lines: drawn separately) carries it; a
+    // slow sheen and a little light at a grazing look say it is glass.
     float sheen = exp(-pow(fract((p.x * 0.6 + p.y * 0.35) * 0.25 - t * 0.04) - 0.5, 2.0) / 0.004);
-    vec3 c = tint * (0.02 + 0.05 * aim) + vec3(0.7, 0.8, 1.0) * (0.035 * sheen + 0.12 * graze) * (0.6 + 0.8 * aim);
-    c += tint * flash * 0.06;
+    vec3 c = tint * (0.012 + 0.03 * aim) + vec3(0.7, 0.8, 1.0) * (0.03 * sheen + 0.08 * graze) * (0.6 + 0.8 * aim);
+    c += tint * flash * 0.05;
 
-    // Frame.
+    // Frame: one thin edge.
     vec2 edge = hs - abs(p);
     float e = min(edge.x, edge.y);
     float aaE = max(fwidth(e), 1e-4);
-    float frame = 1.0 - smoothstep(0.025, 0.025 + aaE * 1.5, e);
-    float corner = step(edge.x, 0.25) * step(edge.y, 0.25) * (1.0 - smoothstep(0.05, 0.05 + aaE * 1.5, e));
-    c += tint * (frame * (0.45 + 1.4 * aim + 1.5 * flash) + corner * (0.6 + aim));
+    float frame = 1.0 - smoothstep(0.012, 0.012 + aaE * 1.5, e);
+    c += tint * frame * (0.5 + 1.3 * aim + 1.5 * flash);
 
-    // Ladder: a rung for every note of the key within the glass.
-    float margin = 0.18;
+    // Staff: a line across for every note of the key.
+    float inset = 0.1;
     float pitchHere = CENTRE_PITCH + p.y / RUNG;
     ivec2 dg = degreeOf(pitchHere, key, minor);
-    float rungs = 0.0, chordRungs = 0.0;
     int chordMask = int(uRung.w + 0.5);
+    float hair = 0.0, chordLine = 0.0;
     for (int k = -1; k <= 1; k++) {
         int d = dg.x + k;
         float y0 = yOf(pitchOf(d, key, minor));
         bool tonic = (d - int(floor(float(d) / 7.0)) * 7) == 0;
-        // Ticks in from both edges, like the rungs of a ladder seen between its rails; the
-        // tonic's rung runs across, faintly, so the octaves read.
-        // The chord sounding now: its notes' rungs are longer, thicker and in the mirror's colour.
         int pc = int(mod(pitchOf(d, key, minor), 12.0) + 0.5) % 12;
         bool inChord = ((chordMask >> pc) & 1) == 1;
-        float tick = inChord ? 0.6 : (tonic ? 0.42 : 0.26);
-        float th = inChord ? 0.011 : 0.006;
-        float r1 = bar(p, y0, th, -hs.x + 0.05, -hs.x + 0.05 + tick) + bar(p, y0, th, hs.x - 0.05 - tick, hs.x - 0.05);
-        float across = tonic ? 0.35 * bar(p, y0, 0.004, -hs.x + 0.05, hs.x - 0.05) : 0.0;
-        rungs = max(rungs, max(r1, across) * (tonic ? 1.0 : 0.7));
-        chordRungs = max(chordRungs, inChord ? r1 : 0.0);
+        float across = bar(p, y0, inChord ? 0.0055 : 0.0028, -hs.x + inset, hs.x - inset);
+        if (inChord)
+            chordLine = max(chordLine, across);
+        else
+            hair = max(hair, across * (tonic ? 0.5 : 0.22));
     }
-    rungs *= step(abs(p.y), hs.y - 0.08);
-    chordRungs *= step(abs(p.y), hs.y - 0.08);
-    c += mix(vec3(0.75, 0.8, 0.9), tint, 0.5) * rungs * (0.3 + 0.6 * aim);
-    c += tint * chordRungs * (0.35 + 0.5 * aim);
+    // fading toward the top and bottom of the glass, so the lines read as a staff, not blinds
+    float inside = step(abs(p.y), hs.y - 0.06) * (1.0 - 0.75 * smoothstep(0.35, 1.0, abs(p.y) / hs.y));
+    c += vec3(0.75, 0.82, 0.95) * hair * inside * (0.3 + 0.3 * aim);
+    c += tint * chordLine * inside * (0.32 + 0.4 * aim);
 
-    // Stairs: the steps a note takes here.
+    // Marks: where the note lands and the line it is sung back on.
     float strength = uRung.z;
     if (strength > 0.01) {
-        ivec2 from = degreeOf(uRung.x, key, minor);
-        ivec2 to = degreeOf(uRung.y, key, minor);
-        int steps = to.x - from.x;
-        int count = abs(steps);
-        int sgn = steps >= 0 ? 1 : -1;
-        float width = 2.0 * (hs.x - margin);
-        float seg = width / float(count + 1);
-        float x0 = -hs.x + margin;
-        // A light climbs the steps over and over while it sounds.
-        float climb = fract(t * 0.8) * float(count + 1);
-        float stairs = 0.0, fill = 0.0, glow = 0.0;
-        for (int i = 0; i <= count && i < 8; i++) {
-            float y = yOf(pitchOf(from.x + sgn * i, key, minor) + float(from.y));
-            float xa = x0 + seg * float(i), xb = xa + seg;
-            float lit = 0.55 + 0.45 * smoothstep(1.0, 0.0, abs(climb - (float(i) + 0.5)));
-            stairs = max(stairs, bar(p, y, 0.03, xa, xb) * lit);
-            if (i < count) {
-                float yn = yOf(pitchOf(from.x + sgn * (i + 1), key, minor) + float(from.y));
-                stairs = max(stairs, vbar(p, xb, 0.022, y, yn) * lit);
-            }
-            // The stair's body: a faint fill under each tread.
-            float lowY = yOf(min(uRung.x, uRung.y)) - 0.25;
-            fill = max(fill, step(xa, p.x) * step(p.x, xb) * step(lowY, p.y) * step(p.y, y) * 0.07 * (1.0 - smoothstep(lowY, y, p.y) * 0.0));
-            // The end rungs: where it arrives, and where it leaves.
-            if (i == 0 || i == count)
-                glow = max(glow, bar(p, y, 0.03, -hs.x + 0.06, hs.x - 0.06) * (i == count ? 1.0 : 0.6));
+        float yf = clamp(yOf(uRung.x), -hs.y + 0.12, hs.y - 0.12);
+        float yt = clamp(yOf(uRung.y), -hs.y + 0.12, hs.y - 0.12);
+        // the landing: a small ring on its line
+        float rf = length(p - vec2(0.0, yf));
+        float aa = max(fwidth(rf), 1e-4);
+        float ring = 1.0 - smoothstep(0.012, 0.012 + aa * 1.5, abs(rf - 0.07));
+        // the line it leaves on: a bright dash across the middle of the glass
+        float dash = bar(p, yt, 0.022, -0.55, 0.55);
+        // the way between: dots
+        float lo = min(yf, yt), hi = max(yf, yt);
+        float dots = 0.0;
+        if (p.y > lo + 0.08 && p.y < hi - 0.03) {
+            float cell = fract((p.y - t * 0.25) / 0.06) - 0.5;
+            dots = (1.0 - smoothstep(0.009, 0.009 + aa * 1.5, length(vec2(p.x, cell * 0.06))));
         }
-        c += tint * strength * (stairs * 2.2 + fill + glow * 0.8) + vec3(1.0) * strength * stairs * 0.35;
-        // A ring from where the note touches the glass.
-        float r = length(p - vec2(0.0, yOf(uRung.x)));
-        float ring = exp(-pow((r - (1.0 - flash) * 1.4) / 0.06, 2.0)) * flash;
-        c += tint * ring * 1.2;
+        c += vec3(1.0) * ring * strength * 0.9;
+        c += (tint * 1.6 + 0.4) * dash * strength;
+        c += tint * dots * strength * 0.8;
+        // A ring from the mark when the room's copy is heard.
+        float r = length(p - vec2(0.0, yt));
+        c += tint * exp(-pow((r - (1.0 - flash) * 1.4) / 0.05, 2.0)) * flash * 1.1;
     }
 
     vec4 color = vec4(c, 1.0);

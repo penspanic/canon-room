@@ -405,8 +405,12 @@ for k, zone in enumerate(('left', 'right', 'front')):
     label_mat = node(M, constantMAT, 'label_%s_mat' % zone, 6 + k, 7, colormap=label.path, blending=True,
                      srcblend='sa', destblend='one', depthwriting=False,
                      colorr=MIR.TINT[zone][0], colorg=MIR.TINT[zone][1], colorb=MIR.TINT[zone][2])
-    side = -1 if zone != 'front' else 1
-    at = m['centre'] + m['up'] * side * (hh + 0.32)
+    # Over the high mirror; on the side mirrors, inside the glass near its foot (under the glass it
+    # sank into the floor and the beat pads lit over it).
+    if zone == 'front':
+        at = m['centre'] + m['up'] * (hh + 0.32)
+    else:
+        at = m['centre'] - m['up'] * (hh - 0.3) + m['normal'] * 0.03
     lg = geo(M, 'label_' + zone, 6 + k, 9, rectangleSOP, label_mat, orient='xy', sizex=1.6, sizey=0.4, texture='face')
     lg.par.tx, lg.par.ty, lg.par.tz = (float(v) for v in at)
     lg.par.rx, lg.par.ry = float(m['rx']), float(m['ry'])
@@ -497,7 +501,7 @@ tone = node(M, glslTOP, 'tone', 15, 2, [bloom], pixeldat=source(M, 'tonemap_frag
             format='rgba8fixed')
 uniforms(tone, [('uExposure', (1.3, 0, 0, 0))])
 # The HUD (src/hud.py words, src/hud.frag shapes): the chord now and the progression with the
-# bar's beats top left, tempo / key / harmony / backing top right, the aim at the bottom.
+# bar's beats top left, tempo / key / harmony / backing top right.
 hud = source(M, 'hud_py', 'src/hud.py', 13, -2)
 HUD = "op('hud_py').module"
 HX, HSLOT_Y, HSLOT_W, HSLOT_H, HGAP, HSLOTS = 32, 156, 84, 34, 8, 8   # as src/hud.py
@@ -516,17 +520,14 @@ shapes = node(M, glslTOP, 'hud_shapes', 13, -1, pixeldat=source(M, 'hud_frag', '
               outputresolution='custom', resolutionw=W, resolutionh=H, format='rgba8fixed')
 uniforms(shapes, [('uSlots', (f"{HUD}.num('n')", f"{HUD}.num('cur')", f"{HUD}.num('beat')", f"{HUD}.num('phase')")),
                   ('uGeom', (HX, HSLOT_Y, HSLOT_W, HSLOT_H)),
-                  ('uGap', (HGAP, f"{HUD}.num('pill')", 0, 0)),
-                  ('uAim', (f"{HUD}.num('tint_r')", f"{HUD}.num('tint_g')", f"{HUD}.num('tint_b')",
-                            f"{HUD}.num('aim_on')"))])
+                  ('uGap', (HGAP, 0, 0, 0)),
+                  ])
 layers = [
     hud_text('hud_chord', 12, 0, 60, f"{HUD}.text('chord')", x=HX - 4, y=-26, bold=True),
     hud_text('hud_next', 12, 1, 14, f"{HUD}.text('next')", x=HX, y=-112, alpha=0.6, track=3),
     hud_text('hud_bpm', 13, 0, 30, f"{HUD}.text('bpm')", alignx='right', x=-32, y=-28, bold=True, track=2),
     hud_text('hud_lines', 13, 1, 13, f"{HUD}.text('line1') + '\\n' + {HUD}.text('line2') + '\\n' + {HUD}.text('line3')",
              alignx='right', x=-32, y=-76, alpha=0.7, track=2),
-    hud_text('hud_aim', 14, 1, 15, f"{HUD}.text('aim')", alignx='center', aligny='center', y=-(H / 2 - 40),
-             bold=True, track=4),
     hud_text('hud_keys', 14, 2, 10, "'ENTER BACKING   M HARMONY   D DELAY   ARROWS AIM   H HIDE'",
              alignx='center', aligny='bottom', y=6, alpha=0.3, track=2),
 ]
