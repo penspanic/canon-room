@@ -7,8 +7,11 @@
 #
 # The instrument runs from the mouth through both hands, so the line from the mouth to the
 # centre of the hands is its direction. Raising the bell brings the hands up toward the mouth.
-# How low the hands sit in a relaxed posture differs per person, so it is measured for 1.5 s
-# when the player appears (and again when C is pressed).
+# The playing posture differs per person and per instrument (a saxophone-shaped one sits off to
+# one side), so the neutral posture, facing the camera with the instrument held, is measured
+# for 1.5 s when the player appears (and again when C is pressed). Only frames with the hands
+# up near the mouth count, so arms hanging down before the instrument is picked up are skipped.
+# swing and raise are measured from that neutral posture.
 import json
 import math
 
@@ -20,6 +23,10 @@ ASPECT = 16 / 9                 # the camera picture is 16:9; x is scaled so ang
 SWING_RANGE = math.radians(26)  # swinging this far reaches the side of the picture
 SWING_DEAD = math.radians(3)    # wobbles smaller than this are ignored
 CALIBRATE_SECONDS = 1.5
+RAISE_SPAN = 0.25               # hands this far (shoulder widths) above the neutral posture = raise 1
+RAISED_GUARD = 0.3              # a new neutral this much higher than the last one was measured raised: keep the old height
+TIP = 1.7                       # the instrument's end: this many times the mouth-to-hands distance from the mouth
+HELD_DROP = 1.3                 # hands closer than this (in shoulder widths) below the mouth = instrument held
 LOST_SECONDS = 0.8              # the player counts as gone after this long unseen
 SMOOTH_SECONDS = 0.1
 
@@ -58,7 +65,8 @@ def to_uv(p):
 
 class Body:
     def __init__(self):
-        self.relaxed_drop = None    # how far below the mouth the hands sit when relaxed
+        self.relaxed_drop = None    # how far below the mouth the hands sit in the neutral posture
+        self.neutral_angle = 0.0    # which way the instrument points in the neutral posture
         self.samples = []
         self.started = 0.0
         self.last_seen = -100.0
@@ -87,19 +95,36 @@ class Body:
             dy = pose['hands'][1] - pose['mouth'][1]
             drop = dy / pose['width']   # divided by shoulder width, so distance to camera does not matter
 
-            if self.relaxed_drop is None:
+            # 0 rad = pointing straight down; positive = toward the screen's right.
+            # Raising the bell brings the hands up close to the mouth, where a small sideways
+            # shift is a big angle. So once measured, dy never counts as shorter than in the
+            # neutral posture: raised, a turn has to move the hands as far as it does when level.
+            if self.relaxed_drop:
+                dy = max(dy, self.relaxed_drop * pose['width'])
+            raw = math.atan2(dx, dy)
+
+            if self.relaxed_drop is None and drop < HELD_DROP:
                 if not self.samples:
                     self.started = now
-                self.samples.append(drop)
+                self.samples.append((drop, raw))
                 if now - self.started >= CALIBRATE_SECONDS:
-                    self.relaxed_drop = max(sum(self.samples) / len(self.samples), 0.2)
+                    drops = sorted(d for d, _ in self.samples)
+                    angles = sorted(a for _, a in self.samples)
+                    measured = max(drops[len(drops) // 2], 0.2)
+                    # Measured with the instrument raised (it was picked up straight into the raised
+                    # posture): every later raise would read too small, so keep the last level height.
+                    last = getattr(self, 'last_neutral', None)
+                    self.relaxed_drop = last if last and measured < last - RAISED_GUARD else measured
+                    self.last_neutral = self.relaxed_drop
+                    self.neutral_angle = angles[len(angles) // 2]
 
-            # 0 rad = pointing straight down; positive = toward the screen's right.
-            angle = math.atan2(dx, dy)
+            angle = raw - self.neutral_angle if self.relaxed_drop else 0.0
             angle = math.copysign(max(abs(angle) - SWING_DEAD, 0.0), angle)
             target['swing'] = clamp(angle / SWING_RANGE, -1.0, 1.0)
             if self.relaxed_drop:
-                target['raise'] = clamp((self.relaxed_drop - drop) / (0.55 * self.relaxed_drop), 0.0, 1.0)
+                target['raise'] = clamp((self.relaxed_drop - drop) / RAISE_SPAN, 0.0, 1.0)
+            else:
+                target['raise'] = 0.0     # still measuring the neutral posture: aim nowhere
 
         # Smooth every value so the picture does not jitter with the pose tracking.
         a = 1.0 - math.exp(-dt / SMOOTH_SECONDS) if dt > 0 else 1.0
@@ -114,7 +139,7 @@ last_time = [None]
 
 def onSetupParameters(scriptOp):
     page = scriptOp.appendCustomPage('Body')
-    page.appendPulse('Calibrate', label='Measure the relaxed posture again')
+    page.appendPulse('Calibrate', label='Measure the neutral posture again')
     # MediaPipe gives a new pose only ~20 times a second. Tick is set to absTime.frame,
     # so this CHOP cooks every frame and the smoothing runs at 60 Hz.
     page.appendFloat('Tick', label='Tick (cook every frame)')
@@ -150,4 +175,14 @@ def onCook(scriptOp):
         u, v = to_uv(seen) if seen else (-1.0, -1.0)
         scriptOp.appendChan(name + '_u')[0] = u
         scriptOp.appendChan(name + '_v')[0] = v
+    # The end of the instrument (uv): on from the mouth through the hands, where the sound
+    # comes out (src/engine.py starts the lines there).
+    pose = body.pose
+    if pose and pose['hands']:
+        m, h = pose['mouth'], pose['hands']
+        u, v = to_uv((m[0] + TIP * (h[0] - m[0]), m[1] + TIP * (h[1] - m[1])))
+    else:
+        u, v = -1.0, -1.0
+    scriptOp.appendChan('tip_u')[0] = u
+    scriptOp.appendChan('tip_v')[0] = v
     return

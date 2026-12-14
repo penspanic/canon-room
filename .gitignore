@@ -6,6 +6,7 @@ Backup/
 *.tox
 Background/*.png
 takes/
+Recordings/
 *.mov
 .DS_Store
 # Binaries and generated files: kept in Backup/ or rebuilt by scripts, not in git.
@@ -14,7 +15,12 @@ takes/
 *.pdf
 *.pptx
 *.wav
+*.m4a
+*.mp3
+*.aif
+*.aiff
 *.mp4
 *.zip
 .submission/**/lo/
 .submission/**/render/
+__pycache__/
