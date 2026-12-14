@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+  <rect width="960" height="600" rx="16" fill="#0B0C10"/>
+
+  <!-- left: swing -->
+  <text x="40" y="52" font-size="24" font-weight="700" fill="#ECECF0">swing: 돌린 각도</text>
+  <text x="40" y="82" font-size="17" fill="#9A9CA8">카메라에서 본 연주자</text>
+
+  <circle cx="260" cy="170" r="46" fill="#161922" stroke="#3A3E4A" stroke-width="2"/>
+  <line x1="170" y1="262" x2="350" y2="262" stroke="#ECECF0" stroke-width="4"/>
+  <circle cx="170" cy="262" r="7" fill="#ECECF0"/><circle cx="350" cy="262" r="7" fill="#ECECF0"/>
+  <text x="362" y="256" font-size="17" fill="#ECECF0">어깨</text>
+
+  <!-- neutral -->
+  <line x1="260" y1="198" x2="260" y2="520" stroke="#9A9CA8" stroke-width="3" stroke-dasharray="9 8"/>
+  <text x="200" y="548" font-size="17" fill="#9A9CA8" text-anchor="middle">기준 방향</text>
+  <text x="200" y="570" font-size="15" fill="#6B6E7A" text-anchor="middle">처음 1.5초에 저장</text>
+
+  <!-- instrument, +20 deg -->
+  <line x1="260" y1="198" x2="364.7" y2="485.5" stroke="#E8C46A" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="260" cy="198" r="9" fill="#E8C46A" stroke="#0B0C10" stroke-width="2"/>
+  <circle cx="321.6" cy="367.1" r="10" fill="#E8C46A" stroke="#0B0C10" stroke-width="2"/>
+  <text x="228" y="204" font-size="18" font-weight="700" fill="#E8C46A" text-anchor="end">입</text>
+  <text x="340" y="372" font-size="18" font-weight="700" fill="#E8C46A">두 손 가운데</text>
+  <text x="380" y="500" font-size="16" fill="#E8C46A">악기 끝 (1.7배)</text>
+
+  <path d="M 260 338 A 140 140 0 0 0 307.9 329.6" fill="none" stroke="#59D9FF" stroke-width="5"/>
+  <text x="272" y="420" font-size="24" font-weight="700" fill="#59D9FF">+20°</text>
+
+  <!-- right: raise -->
+  <text x="520" y="52" font-size="24" font-weight="700" fill="#ECECF0">raise: 들어 올린 높이</text>
+  <text x="520" y="82" font-size="17" fill="#9A9CA8">손이 올라간 거리를 어깨 너비로 나눔</text>
+
+  <line x1="560" y1="170" x2="900" y2="170" stroke="#E8C46A" stroke-width="2" stroke-dasharray="4 6"/>
+  <text x="900" y="160" font-size="16" fill="#E8C46A" text-anchor="end">입 높이</text>
+
+  <line x1="560" y1="360" x2="900" y2="360" stroke="#D999FF" stroke-width="3" stroke-dasharray="9 8"/>
+  <text x="900" y="388" font-size="16" fill="#D999FF" text-anchor="end">기준 손 높이 (처음 1.5초)</text>
+
+  <circle cx="720" cy="318" r="11" fill="#E8C46A" stroke="#0B0C10" stroke-width="2"/>
+  <text x="742" y="314" font-size="17" font-weight="700" fill="#E8C46A">지금 손</text>
+  <line x1="690" y1="318" x2="690" y2="360" stroke="#D999FF" stroke-width="5"/>
+  <line x1="680" y1="318" x2="700" y2="318" stroke="#D999FF" stroke-width="3"/>
+  <line x1="680" y1="360" x2="700" y2="360" stroke="#D999FF" stroke-width="3"/>
+  <text x="676" y="346" font-size="17" fill="#D999FF" text-anchor="end">올라간 거리</text>
+
+  <line x1="600" y1="450" x2="780" y2="450" stroke="#ECECF0" stroke-width="4"/>
+  <line x1="600" y1="438" x2="600" y2="462" stroke="#ECECF0" stroke-width="3"/>
+  <line x1="780" y1="438" x2="780" y2="462" stroke="#ECECF0" stroke-width="3"/>
+  <text x="690" y="490" font-size="17" fill="#ECECF0" text-anchor="middle">어깨 너비 = 1</text>
+  <text x="690" y="514" font-size="15" fill="#6B6E7A" text-anchor="middle">카메라에서 멀어져도 비율은 같다</text>
+
+</svg>

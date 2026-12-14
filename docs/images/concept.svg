@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 768" width="960" height="768" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+  <defs>
+    <marker id="aL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF994D"/></marker>
+    <marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#59D9FF"/></marker>
+    <marker id="aF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D999FF"/></marker>
+    <marker id="aC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6B6E7A"/></marker>
+  </defs>
+  <rect width="960" height="768" rx="16" fill="#0B0C10"/>
+  <text x="32" y="44" font-size="18" fill="#9A9CA8">위에서 본 방</text>
+
+  <!-- room -->
+  <rect x="200" y="60" width="560" height="400" rx="8" fill="#11131A" stroke="#2A2D38" stroke-width="2"/>
+
+  <!-- mirrors -->
+  <line x1="200" y1="170" x2="200" y2="350" stroke="#FF994D" stroke-width="10" stroke-linecap="round"/>
+  <text x="182" y="252" font-size="24" font-weight="700" fill="#FF994D" text-anchor="end">왼쪽 거울</text>
+  <text x="182" y="282" font-size="20" fill="#ECECF0" text-anchor="end">3도 아래</text>
+
+  <line x1="760" y1="170" x2="760" y2="350" stroke="#59D9FF" stroke-width="10" stroke-linecap="round"/>
+  <text x="778" y="252" font-size="24" font-weight="700" fill="#59D9FF">오른쪽 거울</text>
+  <text x="778" y="282" font-size="20" fill="#ECECF0">3도 위</text>
+
+  <line x1="390" y1="60" x2="570" y2="60" stroke="#D999FF" stroke-width="10" stroke-linecap="round"/>
+  <text x="480" y="100" font-size="22" font-weight="700" fill="#D999FF" text-anchor="middle">위 거울</text>
+  <text x="480" y="126" font-size="18" fill="#ECECF0" text-anchor="middle">5도 위 (악기를 들 때)</text>
+
+  <!-- aims -->
+  <line x1="462" y1="300" x2="222" y2="262" stroke="#FF994D" stroke-width="3" stroke-dasharray="10 8" marker-end="url(#aL)"/>
+  <line x1="498" y1="300" x2="738" y2="262" stroke="#59D9FF" stroke-width="3" stroke-dasharray="10 8" marker-end="url(#aR)"/>
+  <line x1="480" y1="276" x2="480" y2="146" stroke="#D999FF" stroke-width="3" stroke-dasharray="10 8" marker-end="url(#aF)"/>
+  <line x1="480" y1="330" x2="480" y2="412" stroke="#6B6E7A" stroke-width="3" stroke-dasharray="10 8" marker-end="url(#aC)"/>
+
+  <!-- player -->
+  <circle cx="480" cy="304" r="26" fill="#1C1F28" stroke="#ECECF0" stroke-width="2.5"/>
+  <text x="520" y="330" font-size="18" fill="#ECECF0">연주자</text>
+
+  <!-- camera -->
+  <rect x="452" y="420" width="56" height="26" rx="5" fill="#2A2D38" stroke="#6B6E7A" stroke-width="2"/>
+  <circle cx="480" cy="433" r="7" fill="#0B0C10" stroke="#6B6E7A" stroke-width="2"/>
+  <text x="480" y="494" font-size="18" fill="#9A9CA8" text-anchor="middle">카메라 (정면): 재생 없음</text>
+
+  <!-- example -->
+  <text x="360" y="548" font-size="17" fill="#9A9CA8">C 장조, 음계 칸으로 센다</text>
+  <g font-size="20" text-anchor="middle">
+    <text x="330" y="590" font-size="20" font-weight="700" fill="#ECECF0" text-anchor="end">내 연주</text>
+    <rect x="360" y="568" width="80" height="32" rx="16" fill="#1C1F28" stroke="#ECECF0" stroke-width="2"/><text x="400" y="591" fill="#ECECF0">도</text>
+    <rect x="456" y="568" width="80" height="32" rx="16" fill="#1C1F28" stroke="#ECECF0" stroke-width="2"/><text x="496" y="591" fill="#ECECF0">레</text>
+    <rect x="552" y="568" width="80" height="32" rx="16" fill="#1C1F28" stroke="#ECECF0" stroke-width="2"/><text x="592" y="591" fill="#ECECF0">미</text>
+    <rect x="648" y="568" width="80" height="32" rx="16" fill="#1C1F28" stroke="#ECECF0" stroke-width="2"/><text x="688" y="591" fill="#ECECF0">파</text>
+
+    <text x="330" y="634" font-size="20" font-weight="700" fill="#FF994D" text-anchor="end">왼쪽</text>
+    <rect x="360" y="612" width="80" height="32" rx="16" fill="#3A2614" stroke="#FF994D" stroke-width="2"/><text x="400" y="635" fill="#FF994D">라</text>
+    <rect x="456" y="612" width="80" height="32" rx="16" fill="#3A2614" stroke="#FF994D" stroke-width="2"/><text x="496" y="635" fill="#FF994D">시</text>
+    <rect x="552" y="612" width="80" height="32" rx="16" fill="#3A2614" stroke="#FF994D" stroke-width="2"/><text x="592" y="635" fill="#FF994D">도</text>
+    <rect x="648" y="612" width="80" height="32" rx="16" fill="#3A2614" stroke="#FF994D" stroke-width="2"/><text x="688" y="635" fill="#FF994D">레</text>
+
+    <text x="330" y="678" font-size="20" font-weight="700" fill="#59D9FF" text-anchor="end">오른쪽</text>
+    <rect x="360" y="656" width="80" height="32" rx="16" fill="#12303A" stroke="#59D9FF" stroke-width="2"/><text x="400" y="679" fill="#59D9FF">미</text>
+    <rect x="456" y="656" width="80" height="32" rx="16" fill="#12303A" stroke="#59D9FF" stroke-width="2"/><text x="496" y="679" fill="#59D9FF">파</text>
+    <rect x="552" y="656" width="80" height="32" rx="16" fill="#12303A" stroke="#59D9FF" stroke-width="2"/><text x="592" y="679" fill="#59D9FF">솔</text>
+    <rect x="648" y="656" width="80" height="32" rx="16" fill="#12303A" stroke="#59D9FF" stroke-width="2"/><text x="688" y="679" fill="#59D9FF">라</text>
+  </g>
+  <g font-size="20" text-anchor="middle">
+    <text x="330" y="722" font-size="20" font-weight="700" fill="#D999FF" text-anchor="end">위</text>
+    <rect x="360" y="700" width="80" height="32" rx="16" fill="#2E2140" stroke="#D999FF" stroke-width="2"/><text x="400" y="723" fill="#D999FF">솔</text>
+    <rect x="456" y="700" width="80" height="32" rx="16" fill="#2E2140" stroke="#D999FF" stroke-width="2"/><text x="496" y="723" fill="#D999FF">라</text>
+    <rect x="552" y="700" width="80" height="32" rx="16" fill="#2E2140" stroke="#D999FF" stroke-width="2"/><text x="592" y="723" fill="#D999FF">시</text>
+    <rect x="648" y="700" width="80" height="32" rx="16" fill="#2E2140" stroke="#D999FF" stroke-width="2"/><text x="688" y="723" fill="#D999FF">도</text>
+  </g>
+</svg>

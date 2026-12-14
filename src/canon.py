@@ -45,7 +45,7 @@ FADE = 0.03             # seconds the room's ear opens or shuts in when the aim 
 # so a wobble at the edge does not flip it.
 RAISE_ON, RAISE_OFF = 0.6, 0.4     # 0.6 = hands 0.15 shoulder widths above the neutral posture
 SIDE_ON, SIDE_OFF = 0.25, 0.12
-# Raised past SIDE_LIFT_FROM, a side needs a bigger turn: at the raise threshold (0.7) about 1.9x.
+# Raised past SIDE_LIFT_FROM, a side needs a bigger turn: at the raise threshold (0.6) 1.3x.
 # Below it the raise is only the tracking's wobble in a level posture and changes nothing.
 SIDE_LIFT, SIDE_LIFT_FROM = 1.5, 0.4
 

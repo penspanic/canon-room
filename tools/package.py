@@ -87,6 +87,7 @@ def main():
         head = NAME.replace('_', ' ') + ' · 공간조형 기말 프로젝트'
     (FOLDER / 'README.md').write_text(readme[0] + '\n\n' + head + '\n' + readme[1])
     shutil.copy2(ROOT / 'docs' / '구조.md', FOLDER / unicodedata.normalize('NFC', '구조.md'))
+    shutil.copytree(ROOT / 'docs' / 'images', FOLDER / 'images')
 
     zip_path = OUT / f'{NAME}.zip'
     zip_path.unlink(missing_ok=True)
