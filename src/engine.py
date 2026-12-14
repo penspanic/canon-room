@@ -314,19 +314,49 @@ def status_text():
 PLANE_H, PLANE_Y, IN_FRONT = 2.6, 1.3, 0.25
 
 
+# Tracking the instrument's end without jumps:
+#   lost     when the pose drops out for a moment the start stays where it was for HOLD_LOST
+#            seconds, then drifts home (STACK) slowly, instead of snapping there and back
+#   jump     a sudden far reading (a misdetection) is believed only once it has stayed far for
+#            JUMP_HOLD seconds
+#   follow   eased toward the reading (FOLLOW seconds), no faster than MAX_SPEED metres a second
+HOLD_LOST, HOME_EASE = 1.0, 1.5
+JUMP, JUMP_HOLD = 0.5, 0.2
+FOLLOW, MAX_SPEED = 0.22, 3.0
+follow = {'target': None, 'seen_at': None, 'far_since': None}
+
+
 def follow_instrument(c, body, root, dt):
     canon = op('canon_py').module
+    now = absTime.seconds
     try:
         u, v = body['tip_u'].eval(), body['tip_v'].eval()
     except Exception:
         u = v = -1.0
-    if u < 0 or v < 0:
-        target = canon.STACK
-    else:
+    target = follow['target']
+    if u >= 0 and v >= 0:
         sc = root.par.Playerscale.eval()
-        target = np.array([(u - 0.5) * PLANE_H * 16 / 9 * sc, PLANE_Y + (v - 0.5) * PLANE_H * sc, IN_FRONT])
-    k = 1.0 - math.exp(-dt / 0.12) if dt > 0 else 1.0
-    c.source = c.source + (target - c.source) * k
+        reading = np.array([(u - 0.5) * PLANE_H * 16 / 9 * sc, PLANE_Y + (v - 0.5) * PLANE_H * sc, IN_FRONT])
+        if target is None or np.linalg.norm(reading - target) < JUMP:
+            target, follow['far_since'] = reading, None
+        else:
+            if follow['far_since'] is None:
+                follow['far_since'] = now
+            if now - follow['far_since'] >= JUMP_HOLD:
+                target, follow['far_since'] = reading, None
+        follow['seen_at'] = now
+    elif target is None or follow['seen_at'] is None or now - follow['seen_at'] > HOLD_LOST:
+        home = np.array(canon.STACK)
+        target = home if target is None else target + (home - target) * (1.0 - math.exp(-dt / HOME_EASE))
+    follow['target'] = target
+    if dt <= 0:
+        c.source = target.copy()
+        return
+    step = (target - c.source) * (1.0 - math.exp(-dt / FOLLOW))
+    d = np.linalg.norm(step)
+    if d > MAX_SPEED * dt:
+        step *= MAX_SPEED * dt / d
+    c.source = c.source + step
 
 
 def onCook(scriptOp):

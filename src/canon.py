@@ -379,7 +379,8 @@ class Canon:
         self.history.append({'t': t_end - n / self.rate, 't1': t_end,
                              'voiced': self.note is not None and rms > GATE,
                              'pitch': pitch if pitch is not None else (self.note or 60), 'level': level,
-                             'wall': wall, 'shift': shift, 'note': self.note})
+                             'wall': wall, 'shift': shift, 'note': self.note,
+                             'src': self.source.copy()})     # where the instrument was (lines start there)
         keep = now - (self.delay() + RETURN + 2.0)
         while self.history and self.history[0]['t1'] < keep:
             self.history.pop(0)
@@ -523,7 +524,11 @@ class Canon:
             p = np.interp(ts, tm, pitch)
             lv = np.interp(ts, tm, level)
             col = self._colours(p)
-            start = self.source + np.column_stack([np.zeros(STRAND), (p - 64) * SEMITONE * 0.3, np.zeros(STRAND)])
+            # Each part of the line starts where the instrument was when it was played, so a line
+            # already in the air does not swing when the player moves.
+            src = np.array([h.get('src', self.source) for h in run])
+            start = (np.column_stack([np.interp(ts, tm, src[:, k]) for k in range(3)])
+                     + np.column_stack([np.zeros(STRAND), (p - 64) * SEMITONE * 0.3, np.zeros(STRAND)]))
             # One note = one capsule: the line pinches to a thread where the note changes (and at
             # both ends), so each note reads on its own.
             notes_run = np.round(pitch)
